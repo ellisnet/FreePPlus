@@ -1010,6 +1010,9 @@ public class ExcelRangeBase : ExcelAddress, IExcelCell, IDisposable, IEnumerable
         }
     }
 
+    //Gives every column of the range the minimum width before the cells are measured. A column that has no
+    //  width of its own shows at the sheet's default width, so it gets a column record whenever the minimum
+    //  differs from that default - above it as well as below it - up to and including the last column.
     private void SetMinWidth(double minimumWidth, int fromCol, int toCol)
     {
         var iterator = new CellsStoreEnumerator<ExcelCoreValue>(_worksheet._values, 0, fromCol, 0, toCol);
@@ -1018,7 +1021,7 @@ public class ExcelRangeBase : ExcelAddress, IExcelCell, IDisposable, IEnumerable
         {
             var col = (ExcelColumn)val._value;
             col.Width = minimumWidth;
-            if (_worksheet.DefaultColWidth > minimumWidth && col.ColumnMin > prevCol)
+            if (_worksheet.DefaultColWidth != minimumWidth && col.ColumnMin > prevCol)
             {
                 var newCol = _worksheet.Column(prevCol);
                 newCol.ColumnMax = col.ColumnMin - 1;
@@ -1028,7 +1031,7 @@ public class ExcelRangeBase : ExcelAddress, IExcelCell, IDisposable, IEnumerable
             prevCol = col.ColumnMax + 1;
         }
 
-        if (_worksheet.DefaultColWidth > minimumWidth && prevCol < toCol)
+        if (_worksheet.DefaultColWidth != minimumWidth && prevCol <= toCol)
         {
             var newCol = _worksheet.Column(prevCol);
             newCol.ColumnMax = toCol;

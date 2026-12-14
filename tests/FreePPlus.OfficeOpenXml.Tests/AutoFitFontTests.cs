@@ -98,4 +98,83 @@ public class AutoFitFontTests
         Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => sheet.Cells["A1"].AutoFitColumns()));
         Assert.Equal(adjustDrawings, package.DoAdjustDrawings);
     }
+
+    [Fact]
+    public void RangeAutoFitHonoursMinimumAboveDefaultForColumnsWithNoWidth()
+    {
+        _ = AvailableFamily();
+        using var package = new ExcelPackage();
+        var sheet = package.Workbook.Worksheets.Add("Test");
+        sheet.Cells["B1"].Value = "ab";
+        sheet.Cells["C1"].Value = "cd";
+        sheet.Cells["B2"].Value = "ef";
+        sheet.Cells["C2"].Value = "gh";
+        Assert.True(sheet.DefaultColWidth < 20);
+
+        sheet.Cells[1, 2, 2, 3].AutoFitColumns(20, 60);
+
+        Assert.InRange(sheet.Column(2).Width, 20, 60);
+        Assert.InRange(sheet.Column(3).Width, 20, 60);
+    }
+
+    [Fact]
+    public void RangeAutoFitHonoursMinimumForSingleColumnWithNoWidth()
+    {
+        _ = AvailableFamily();
+        using var package = new ExcelPackage();
+        var sheet = package.Workbook.Worksheets.Add("Test");
+        for (var row = 1; row <= 4; row++) sheet.Cells[row, 8].Value = "note " + row;
+
+        sheet.Cells[1, 8, 4, 8].AutoFitColumns(20, 60);
+
+        Assert.InRange(sheet.Column(8).Width, 20, 60);
+    }
+
+    [Fact]
+    public void RangeAutoFitHonoursMinimumForLastColumnWhenEarlierColumnsHaveWidths()
+    {
+        _ = AvailableFamily();
+        using var package = new ExcelPackage();
+        var sheet = package.Workbook.Worksheets.Add("Test");
+        sheet.Cells["A1"].Value = "a";
+        sheet.Cells["B1"].Value = "b";
+        sheet.Cells["C1"].Value = "c";
+        sheet.Column(1).Width = 5;
+        sheet.Column(2).Width = 5;
+
+        sheet.Cells[1, 1, 1, 3].AutoFitColumns(15, 60);
+
+        Assert.InRange(sheet.Column(1).Width, 15, 60);
+        Assert.InRange(sheet.Column(2).Width, 15, 60);
+        Assert.InRange(sheet.Column(3).Width, 15, 60);
+    }
+
+    [Fact]
+    public void RangeAutoFitWithMinimumBelowDefaultNarrowsColumnWithNoWidth()
+    {
+        _ = AvailableFamily();
+        using var package = new ExcelPackage();
+        var sheet = package.Workbook.Worksheets.Add("Test");
+        sheet.Cells["A1"].Value = "x";
+
+        sheet.Cells["A1"].AutoFitColumns(1, 25);
+
+        Assert.InRange(sheet.Column(1).Width, 1, sheet.DefaultColWidth);
+    }
+
+    [Fact]
+    public void RangeAutoFitLeavesColumnsOutsideTheRangeAtTheirWidth()
+    {
+        _ = AvailableFamily();
+        using var package = new ExcelPackage();
+        var sheet = package.Workbook.Worksheets.Add("Test");
+        sheet.Cells["B1"].Value = "ab";
+        sheet.Cells["D1"].Value = "outside";
+        var before = sheet.Column(4).Width;
+
+        sheet.Cells[1, 2, 1, 2].AutoFitColumns(20, 60);
+
+        Assert.Equal(before, sheet.Column(4).Width);
+        Assert.InRange(sheet.Column(2).Width, 20, 60);
+    }
 }
